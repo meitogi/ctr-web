@@ -19,8 +19,8 @@
 // RUN
 //   Build : web/build-web.sh debug -DCTR_WEB_PRELOAD_DISC=OFF (disc stored in OPFS
 //           by the ready suite) or =ON
-//   Serve : python3 web/test/player/serve.py build-web-debug 8093
-//   Play  : bash plans/ctr-native-web/tools/play.sh pace <session> 8093
+//   Serve : python3 web/test/player/serve.py build-web-debug 25303
+//   Play  : bash plans/ctr-native-web/tools/play.sh pace <session> 25303
 //   Browser : the agent browser. It runs with --disable-background-timer-throttling
 //   and --disable-backgrounding-occluded-windows : a hidden tab there pauses rAF but
 //   keeps 4 ms timers, where a normal Chrome clamps them to 1 s (and 1 per minute
@@ -31,7 +31,7 @@ import { writeFileSync } from 'node:fs'
 import { PLAYER, bootToMenu, brief, menuTo, say, state, until } from './ctr.mjs'
 
 export const meta = {
-	url: 'http://localhost:8093/index.html',
+	url: 'http://localhost:25303/index.html',
 	login: false,
 	player: PLAYER,
 }

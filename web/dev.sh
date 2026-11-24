@@ -4,38 +4,42 @@
 #
 #   web/dev.sh build [debug|release]    (re)build the game into build-web-<config> ; a page reload
 #                                       in a running `dev` picks the new wasm up
-#   web/dev.sh dev                      Vite's dev server on 8090 : the page's sources with hot
+#   web/dev.sh dev                      Vite's dev server on the page port : the page's sources with hot
 #                                       reload (web/ui, index.html, share/, net/), the
 #                                       game from build-web-debug (built first if missing)
 #   web/dev.sh prod [debug|release]     the site exactly as web/pages/assemble.sh publishes it,
-#                                       served on 8090 (release : guard.sh checks it first)
-#   Both start a ctr-relay on 8787 with a fresh key and print two ready links : that local relay,
+#                                       served on the page port (release : guard.sh checks it first)
+#   Both start a ctr-relay on the relay port with a fresh key and print two ready links : that local relay,
 #   and the VPS one with the key from web/.relay-key (gitignored, the VPS's CTR_RELAY_KEY).
-#   web/dev.sh phone                    the debug site for a phone on 8090, behind your HTTPS tunnel
+#   web/dev.sh phone                    the debug site for a phone on the page port, behind your HTTPS tunnel
 #                                       (CTR_PHONE_HOST, default ctr-dev.suuuper.app) : no game
 #                                       data served, the measuring panel's reports kept (?measure)
-#   web/dev.sh ports [--env|--check]    the port list (web/dev-ports.tsv) ; --env : the agent
-#                                       browser's AGENT_BROWSER_ORIGINS value ; --check : README,
-#                                       .devcontainer/.env and .env.example agree with it
+#   web/dev.sh ports [--check|--table]  the ctr rows of the devcontainer's port registry
+#                                       (.devcontainer/ports.tsv) ; --check : README's port table
+#                                       agrees with them ; --table : that table
 #
-# From a container, forward 8090 and 8787 to your machine : VS Code's Ports
-# panel, same local number. Ctrl-C stops what dev / prod started.
+# The ports : the registry's ctr/page and ctr/relay (25300, 25310 — the defaults when there is no
+# registry). A taken port is reported with its holder, never replaced by another.
+# From a container, forward both to your machine : VS Code's Ports panel, same local number
+# (the devcontainer forwards the registry's pages). Ctrl-C stops what dev / prod started.
 # Needs what web/build-web.sh needs (emsdk, cmake), python3, openssl.
 set -euo pipefail
 
 tree=$(cd "$(dirname "$0")/.." && pwd)
 # shellcheck source=build-progress.sh
 source "$tree/web/build-progress.sh"
-PAGE=8090
-RELAY=8787
+DEVCONTAINER=${DEVCONTAINER_DIR:-/workspace/.devcontainer}
+REGISTRY="$DEVCONTAINER/ports.tsv"
+# a ctr row's port in the registry ; nothing when there is no registry (outside the devcontainer)
+registry_port() { [ ! -f "$REGISTRY" ] || awk -F'\t' -v n="$1" '$2 == "ctr" && $3 == n { print $1; exit }' "$REGISTRY"; }
+PAGE=$(registry_port page); PAGE=${PAGE:-25300}
+RELAY=$(registry_port relay); RELAY=${RELAY:-25310}
 # the page's default relay : CTR_RELAY_URL as the build gets it, else web/net/relay-default.js's
 DEFAULT_RELAY=${CTR_RELAY_URL:-$(sed -n "s/^export const BUILT_IN_RELAY = '\(.*\)'$/\1/p" "$tree/web/net/relay-default.js")}
 [ -n "$DEFAULT_RELAY" ] || { echo "dev.sh: no BUILT_IN_RELAY in web/net/relay-default.js" >&2; exit 1; }
 RELAY_KEY_FILE="$tree/web/.relay-key"
-PORTS_FILE="$tree/web/dev-ports.tsv"
-DEVCONTAINER=${DEVCONTAINER_DIR:-/workspace/.devcontainer}
 
-usage() { sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; }
 
 config_of() {
   case "${1:-debug}" in debug|release) echo "${1:-debug}" ;; *) usage >&2; exit 2 ;; esac
@@ -44,8 +48,9 @@ config_of() {
 port_free() {
   if ss -ltn | grep -q ":$1 "; then
     echo "dev.sh: port $1 is already taken :" >&2
-    ss -ltnp | grep ":$1 " >&2 || true
-    echo "  stop it first : bash plans/ctr-native-web/tools/ports.sh stop $1" >&2
+    if [ -f "$DEVCONTAINER/scripts/port.sh" ]; then bash "$DEVCONTAINER/scripts/port.sh" who "$1" >&2 || true
+    else ss -ltnp | grep ":$1 " >&2 || true; fi
+    echo "  stop it first (wtf port stop $1 in the devcontainer) : dev.sh takes no other port" >&2
     exit 1
   fi
 }
@@ -86,7 +91,7 @@ wait_port() {
   exit 1
 }
 
-# a ctr-relay on 8787 with a fresh key, its log beside the build ; sets relay_key
+# a ctr-relay on the relay port with a fresh key, its log beside the build ; sets relay_key
 start_relay() {
   [ -d "$tree/relay/node_modules" ] || (cd "$tree/relay" && npm ci --no-audit --no-fund --loglevel=error)
   relay_key=$(openssl rand -hex 12)
@@ -186,31 +191,26 @@ EOF
   wait
 }
 
-# ---- ports : web/dev-ports.tsv is the one list ----
-rows() { grep -v '^#' "$PORTS_FILE" | grep -v '^$'; }
-origins() { rows | awk -F'\t' '$4 != "-" { printf "%s%s", sep, $4; sep=" " } END { print "" }'; }
+# ---- ports : the ctr rows of the devcontainer's registry, README's table checked against them ----
+rows() {
+  [ -f "$REGISTRY" ] || { echo "dev.sh: no port registry at $REGISTRY (set DEVCONTAINER_DIR)" >&2; exit 1; }
+  awk -F'\t' '$2 == "ctr"' "$REGISTRY"
+}
 readme_table() {
-  echo '| Port | Use | Forward in VS Code |'
+  echo '| Port | Name | Use |'
   echo '|---|---|---|'
-  rows | awk -F'\t' '$1 != "-" { print "| " $1 " | " $2 " | " $3 " |" }'
+  rows | awk -F'\t' '{ print "| " $1 " | " $3 " | " $4 " |" }'
 }
 
 cmd_ports() {
   case "${1:-}" in
-    '') rows | awk -F'\t' '$1 != "-" { printf "%-5s %-4s %s\n", $1, $3, $2 }' ;;
-    --env) origins ;;
+    '') rows | awk -F'\t' '{ printf "%-6s %-12s %s\n", $1, $3, $4 }' ;;
     --check)
-      local fails=0 want table env
-      want=$(origins)
+      local want table
+      want=$(readme_table)
       table=$(sed -n '/<!-- ports -->/,/<!-- \/ports -->/p' "$tree/README.md" | grep '^|' || true)
-      if [ "$table" = "$(readme_table)" ]; then echo "PASS README.md port table"
-      else echo "FAIL README.md port table (between <!-- ports --> markers) — expected :"; readme_table; fails=1; fi
-      for env in "$DEVCONTAINER/.env" "$DEVCONTAINER/.env.example"; do
-        [ -f "$env" ] || { echo "SKIP $env (absent)"; continue; }
-        if grep -qxF "AGENT_BROWSER_ORIGINS=$want" "$env" || grep -qxF "#AGENT_BROWSER_ORIGINS=$want" "$env"; then echo "PASS $env AGENT_BROWSER_ORIGINS"
-        else echo "FAIL $env : expected the line AGENT_BROWSER_ORIGINS=$want"; fails=1; fi
-      done
-      return $fails ;;
+      if [ "$table" = "$want" ]; then echo "PASS README.md port table"
+      else echo "FAIL README.md port table (between <!-- ports --> markers) — expected :"; echo "$want"; return 1; fi ;;
     --table) readme_table ;;
     *) usage >&2; exit 2 ;;
   esac

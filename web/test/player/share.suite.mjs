@@ -28,12 +28,12 @@
 //
 // RUN
 //   Build : web/build-web.sh debug -DCTR_WEB_PRELOAD_DISC=ON
-//   Serve : python3 web/test/player/serve.py build-web-debug 8091
-//   Relay : (cd relay && npm ci && RELAY_KEY=<key> PORT=8788 node relay.js)
-//   Play  : bash plans/ctr-native-web/tools/play.sh share <session> 8091 -- \
-//             --set relay=ws://localhost:8788 --set rk=<key> [--set out=<dir for the guest's proofs>]
+//   Serve : python3 web/test/player/serve.py build-web-debug 25301
+//   Relay : (cd relay && npm ci && RELAY_KEY=<key> PORT=25311 node relay.js)
+//   Play  : bash plans/ctr-native-web/tools/play.sh share <session> 25301 -- \
+//             --set relay=ws://localhost:25311 --set rk=<key> [--set out=<dir for the guest's proofs>]
 //   Release, as published : web/build-web.sh release (OFF, then ON) → web/pages/assemble.sh … site,
-//     python3 web/test/player/serve.py site 8091 (the disc in the agent browser's OPFS for :8091).
+//     python3 web/test/player/serve.py site 25301 (the disc in the agent browser's OPFS for :25301).
 //   Published guests : … --set relay=wss://ctr-relay.suuuper.app --set rk=<key> \
 //     --set guestOrigin=https://ctr.suuuper.app (that origin in AGENT_BROWSER_ORIGINS, the relay and
 //     stun.l.google.com in AGENT_BROWSER_REACH).
@@ -52,7 +52,7 @@ import { makePlayer, pageScript } from '/opt/devcontainer/base/skills/visual-loo
 import { IPHONE_MINI, MAIN_MENU, PLAYER, fingers, menuTo, phone, startAt, state, until } from './ctr.mjs'
 
 export const meta = {
-	url: 'http://localhost:8091/index.html',
+	url: 'http://localhost:25301/index.html',
 	login: false,
 	player: PLAYER,
 }
@@ -130,7 +130,7 @@ export const settled = js => waitIn(js, 'the guest connected or refused', "(() =
  */
 export async function share(ctx) {
 	const { relay, rk = '' } = ctx.args
-	if (!relay) ctx.skip('no relay : --set relay=ws://localhost:8788 --set rk=<key> (a local ctr-relay, see RUN)')
+	if (!relay) ctx.skip('no relay : --set relay=ws://localhost:25311 --set rk=<key> (a local ctr-relay, see RUN)')
 	// guests start on « Who plays : Auto » (their key, one storage with this page : a run cut short
 	// can leave another choice behind)
 	await ctx.js("localStorage.removeItem('ctr-share.guest-device'); return true")

@@ -89,8 +89,8 @@ The host sees who joins and leaves (a toast, names in Settings › Multiplayer �
 
 ## By hand
 
-`web/dev.sh dev` (or `wtf ctr dev` in the workspace) : the page on 8090,
-a local relay with a fresh key on 8787, the host address printed ; Select on the character
+`web/dev.sh dev` (or `wtf ctr dev` in the workspace) : the page on 25300,
+a local relay with a fresh key on 25310, the host address printed ; Select on the character
 select starts it. Alone : Settings › Dev › « Second window » → Share opens the guest beside it, as Bot.
 
 ## Bot : a second player to test with alone
@@ -120,9 +120,9 @@ node --test web/share/test/*.test.js
 Pad bytes, slot assignment and release, the stale pad, the media offer / answer round trip
 over in-memory links (`test/fake.mjs`), the relay-path refusal on both sides, the bitrate cap.
 
-`demo/index.html` : serve the repository root (`python3 web/test/player/serve.py . 8790`), run a
-relay (`RELAY_KEY=… PORT=8788 node relay/relay.js`), open
-`http://localhost:8790/web/share/demo/index.html#relay=ws://localhost:8788&rk=…`, press Share and
+`demo/index.html` : serve the repository root (`python3 web/test/player/serve.py . 25304`), run a
+relay (`RELAY_KEY=… PORT=25311 node relay/relay.js`), open
+`http://localhost:25304/web/share/demo/index.html#relay=ws://localhost:25311&rk=…`, press Share and
 open the guest link in another window.
 
 The game in two windows : `web/test/player/share.suite.mjs` (its header has the run). A whole

@@ -41,9 +41,10 @@ box, Share by one button and the local pads. What the project is and how to run 
 
 ## Build and run
 
-- `web/dev.sh dev` : Vite on 8090 (hot reload for the page), the game from `build-web-debug`, a
-  relay on 8787. `web/dev.sh build [debug|release]` rebuilds the game ; reload the page after.
-- Ports are listed once in [web/dev-ports.tsv](web/dev-ports.tsv) (`web/dev.sh ports --check`) ;
+- `web/dev.sh dev` : Vite on 25300 (hot reload for the page), the game from `build-web-debug`, a
+  relay on 25310. `web/dev.sh build [debug|release]` rebuilds the game ; reload the page after.
+- Ports : the `ctr` rows of the devcontainer's registry (`.devcontainer/ports.tsv` ; `web/dev.sh
+  ports --check` for README's table) ; a taken port is reported, never swapped for another.
   Second Lap uses the same ones : run one edition's servers at a time.
 - Native builds : `build.sh` / `CMakePresets.json`.
 
@@ -51,8 +52,8 @@ box, Share by one button and the local pads. What the project is and how to run 
 
 - `node --test` in `web/` : the page's unit tests.
 - [web/test/player/](web/test/player/) : the player suites (`*.suite.mjs`), driving real
-  browsers over CDP against a build served by `web/test/player/serve.py` (8091–8093) and a relay
-  on 8788. `bare.suite.mjs` holds what makes this edition (no room UI, unlock, the card clean,
+  browsers over CDP against a build served by `web/test/player/serve.py` (25301–25303) and a relay
+  on 25311. `bare.suite.mjs` holds what makes this edition (no room UI, unlock, the card clean,
   Share's button, the fifth player). A bug gets a scenario that reproduces it, run before and
   after the fix.
 - **Three levels**, picked by `node web/test/player/select.mjs [change|tag|full] [--run]`

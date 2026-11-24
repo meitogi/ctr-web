@@ -15,13 +15,13 @@
 //
 // RUN
 //   Build : web/dev.sh build debug
-//   Serve : python3 web/test/player/serve.py build-web-debug 8093
-//   Play  : the player harness (CLAUDE.md § Tests) on bot.suite.mjs, --url http://localhost:8093/index.html
+//   Serve : python3 web/test/player/serve.py build-web-debug 25303
+//   Play  : the player harness (CLAUDE.md § Tests) on bot.suite.mjs, --url http://localhost:25303/index.html
 // Not a node --test file.
 
 import { PLAYER, open, until } from './ctr.mjs'
 
-export const meta = { url: 'http://localhost:8093/index.html', login: false, player: PLAYER }
+export const meta = { url: 'http://localhost:25303/index.html', login: false, player: PLAYER }
 
 const CASES = {
 	'HEAD-LEFT': [['c', 'ArrowLeft', 1400], ['c', 3000]],

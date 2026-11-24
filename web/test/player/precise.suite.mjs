@@ -25,10 +25,10 @@
 //
 // RUN
 //   Build : web/dev.sh build debug
-//   Serve : python3 web/test/player/serve.py build-web-debug 8091 (snapshots, saves, replays)
-//   Relay : (cd relay && PORT=8788 node relay.js)
-//   Play  : the player harness (CLAUDE.md § Tests) on precise.suite.mjs, --url http://localhost:8091/index.html
-//           --set relay=ws://localhost:8788
+//   Serve : python3 web/test/player/serve.py build-web-debug 25301 (snapshots, saves, replays)
+//   Relay : (cd relay && PORT=25311 node relay.js)
+//   Play  : the player harness (CLAUDE.md § Tests) on precise.suite.mjs, --url http://localhost:25301/index.html
+//           --set relay=ws://localhost:25311
 // Not a node --test file.
 
 import { tmpdir } from 'node:os'
@@ -39,7 +39,7 @@ import {
 } from './ctr.mjs'
 import { LEVEL, SAVES, rewardsOf } from './saves.mjs'
 
-export const meta = { url: 'http://localhost:8091/index.html', login: false, player: PLAYER }
+export const meta = { url: 'http://localhost:25301/index.html', login: false, player: PLAYER }
 
 export const tags = {
 	FRAMES: ['harness', 'race'],
@@ -344,7 +344,7 @@ export default async ctx => {
 	})
 
 	await ctx.scenario('FAULT-RELAY', async () => {
-		const relay = ctx.args?.relay ?? 'ws://localhost:8788'
+		const relay = ctx.args?.relay ?? 'ws://localhost:25311'
 		await open(ctx, `?turbo=1&fault=relay-silent&relay=${encodeURIComponent(relay)}`)
 		await turbo(ctx, false)
 		await ctx.js("document.getElementById('ctr-share-btn').click(); return true")

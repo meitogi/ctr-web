@@ -11,7 +11,7 @@ server log. Every file is sent with `Cache-Control: no-cache` and an ETag of its
 size ; no Last-Modified, whose date a build served after a newer one would pass) : the browser asks
 each time and gets what is being served, but an unchanged file comes back as 304, not the 6 MB
 game again.
-Default port 8093, bound to 127.0.0.1 like web/serve.sh.
+Default port 25303 (the devcontainer registry's ctr/player-3), bound to 127.0.0.1 like web/serve.sh.
 
 /__build : the served game's id (ctr_native.wasm's SHA-256, 16 hex digits), the snapshots' folder.
 /__states/<build>/<name>.ctrstate|.json : the tests' snapshots (web/ui/src/dev/fast.js), read from
@@ -170,6 +170,6 @@ if __name__ == "__main__":
         args = args[1:]
     if not args:
         sys.exit(__doc__)
-    port = int(args[1]) if len(args) > 1 else 8093
+    port = int(args[1]) if len(args) > 1 else 25303
     handler = functools.partial(Handler, directory=args[0])
     http.server.ThreadingHTTPServer(("127.0.0.1", port), handler).serve_forever()

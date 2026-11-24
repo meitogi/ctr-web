@@ -28,8 +28,8 @@
 //   Build : web/dev.sh build debug — it links assets/ctr-u.bin and, when kept there (gitignored),
 //           assets/ctr-pal.bin into build-web-debug/ : the page's test hook fetches them from the
 //           server. No PAL image : the suite skips.
-//   Serve : python3 web/test/player/serve.py build-web-debug 8091
-//   Play  : CTR_PLAY='node <visual-loop>/scripts/e2e.mjs --suite web/test/player/{suite}.suite.mjs --url http://localhost:8091/index.html'
+//   Serve : python3 web/test/player/serve.py build-web-debug 25301
+//   Play  : CTR_PLAY='node <visual-loop>/scripts/e2e.mjs --suite web/test/player/{suite}.suite.mjs --url http://localhost:25301/index.html'
 // Not a node --test file.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -39,7 +39,7 @@ import { inflateSync } from 'node:zlib'
 import { PLAYER, inPage, open, say, state, until } from './ctr.mjs'
 import { waitIn } from './share.suite.mjs'
 
-export const meta = { url: 'http://localhost:8091/index.html', login: false, player: PLAYER }
+export const meta = { url: 'http://localhost:25301/index.html', login: false, player: PLAYER }
 
 export const tags = {
 	'REGION-PAL-BOOT': ['boot', 'audio', 'page'],

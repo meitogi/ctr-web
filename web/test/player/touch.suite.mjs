@@ -37,13 +37,13 @@
 //                      moment (the game's red meter), stays held with the thumb
 //                      lifted, a double tap on R lets it go
 //
-// RUN : the player harness (CLAUDE.md § Tests) on touch.suite.mjs, --url http://localhost:8093/index.html
+// RUN : the player harness (CLAUDE.md § Tests) on touch.suite.mjs, --url http://localhost:25303/index.html
 // Not a node --test file.
 
 import { drive } from '../../ui/src/lib/autopilot.js'
 import { IPHONE_MINI, PLAYER, onMainMenu, fingers, open, phone, say, shot, startAt, state, touchState, turbo, until } from './ctr.mjs'
 
-export const meta = { url: 'http://localhost:8093/index.html', login: false, player: PLAYER }
+export const meta = { url: 'http://localhost:25303/index.html', login: false, player: PLAYER }
 
 export const tags = {
 	'TOUCH-SHOWN': ['input', 'page'],

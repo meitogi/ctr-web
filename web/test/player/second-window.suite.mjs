@@ -14,10 +14,10 @@
 //   SECOND-ARCADE Netplay Arcade : to the countdown, both games in it (the host's bots on the grid)
 //
 // RUN (the DoD)
-//   Serve : web/dev.sh dev                                  (8090, the page's sources)
-//   Relay : (cd relay && RELAY_KEY=<key> PORT=8788 node relay.js)
-//   Play  : bash plans/ctr-native-web/tools/play.sh second-window <session> 8090 -- \
-//             --set relay=ws://localhost:8788 --set rk=<key>
+//   Serve : web/dev.sh dev                                  (25300, the page's sources)
+//   Relay : (cd relay && RELAY_KEY=<key> PORT=25311 node relay.js)
+//   Play  : bash plans/ctr-native-web/tools/play.sh second-window <session> 25300 -- \
+//             --set relay=ws://localhost:25311 --set rk=<key>
 // Not a node --test file.
 
 import { spawnSync } from 'node:child_process'
@@ -28,7 +28,7 @@ import { HEARTBEAT_MS, PLAYER, bootToMenu, recordWithSound, runDirOf, say, shot 
 import { D } from '../../ui/src/dev/strings.js'
 
 export const meta = {
-	url: 'http://localhost:8090/index.html',
+	url: 'http://localhost:25300/index.html',
 	login: false,
 	player: PLAYER,
 }

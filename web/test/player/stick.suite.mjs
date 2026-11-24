@@ -8,7 +8,7 @@
 import { MAIN_MENU, PLAYER, bootToMenu, menuTo, onMainMenu, recordWithSound, state, until } from './ctr.mjs'
 
 export const meta = {
-	url: 'http://localhost:8093/index.html',
+	url: 'http://localhost:25303/index.html',
 	login: false,
 	player: PLAYER,
 }

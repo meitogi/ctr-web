@@ -64,7 +64,7 @@ export const PATHS = [
 	[/^web\/(index\.html|disc\.js)$/, ['page', 'boot']],
 	[/^web\/(emscripten\.cmake|build-web\.sh|build-progress\.sh)$|^CMakeLists\.txt$|^CMakePresets\.json$/, ['boot', 'race']],
 	// the site and the repository's own tooling : guard.sh's test, no player suite
-	[/^web\/pages\/|^\.github\/|^\.gitignore$|^web\/(dev\.sh|serve\.sh|dev-ports\.tsv)$|^render\.yaml$/, []],
+	[/^web\/pages\/|^\.github\/|^\.gitignore$|^web\/(dev\.sh|serve\.sh)$|^render\.yaml$/, []],
 	[/^(build|package-linux|match)\.sh$|^build-msvc\.bat$|^build\.bat$|^tools\/|^tests\//, []],
 ]
 

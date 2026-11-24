@@ -16,7 +16,7 @@
 //
 // Prints one line per suite, `<suite>: A,B,…`. --run runs each through $CTR_PLAY, a command
 // template where {suite} is the suite's name and the scenarios are appended as `--only A,B`, e.g.
-//   CTR_PLAY='node <visual-loop>/scripts/e2e.mjs --suite web/test/player/{suite}.suite.mjs --url http://localhost:8091/index.html'
+//   CTR_PLAY='node <visual-loop>/scripts/e2e.mjs --suite web/test/player/{suite}.suite.mjs --url http://localhost:25301/index.html'
 // and times each suite and the whole run.
 
 import { execFileSync, spawnSync } from 'node:child_process'

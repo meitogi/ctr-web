@@ -20,10 +20,10 @@
 // RUN (the DoD)
 //   Build : web/build-web.sh debug -DCTR_ONLINE=OFF -DCTR_WEB_PRELOAD_DISC=OFF (the disc in agent
 //           browser a's OPFS for this origin ; a preloaded 605 MB disc stalls reloads)
-//   Serve : python3 web/test/player/serve.py build-web-debug 8091
-//   Relay : (cd relay && npm ci && RELAY_KEY=<key> PORT=8788 node relay.js)
-//   Play  : bash plans/ctr-native-web/tools/play.sh share-bot <session> 8091 -- \
-//             --set relay=ws://localhost:8788 --set rk=<key>
+//   Serve : python3 web/test/player/serve.py build-web-debug 25301
+//   Relay : (cd relay && npm ci && RELAY_KEY=<key> PORT=25311 node relay.js)
+//   Play  : bash plans/ctr-native-web/tools/play.sh share-bot <session> 25301 -- \
+//             --set relay=ws://localhost:25311 --set rk=<key>
 //   Both ports in AGENT_BROWSER_ORIGINS ; agent browser b installed (`wtf agent-browser install b`).
 // Not a node --test file.
 
@@ -35,7 +35,7 @@ import { createPicker } from '../../ui/src/lib/autopilot.js'
 import { share } from './share.suite.mjs'
 
 export const meta = {
-	url: 'http://localhost:8091/index.html',
+	url: 'http://localhost:25301/index.html',
 	login: false,
 	player: PLAYER,
 }

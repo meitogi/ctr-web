@@ -26,8 +26,8 @@
 //
 // RUN
 //   Build : web/build-web.sh debug (disc in OPFS, stored once per origin) or -DCTR_WEB_PRELOAD_DISC=ON
-//   Serve : python3 web/test/player/serve.py build-web-debug 8093
-//   Play  : bash plans/ctr-native-web/tools/play.sh audio <session> 8093 [-- --set stalls=60,100,200]
+//   Serve : python3 web/test/player/serve.py build-web-debug 25303
+//   Play  : bash plans/ctr-native-web/tools/play.sh audio <session> 25303 [-- --set stalls=60,100,200]
 // Not a node --test file.
 
 import { writeFileSync } from 'node:fs'
@@ -35,7 +35,7 @@ import { join } from 'node:path'
 import { installMeter, readMeter, resetMeter } from './audio-meter.mjs'
 import { PLAYER, bootToMenu, brief, menuTo, runDirOf, say, shot, state, until } from './ctr.mjs'
 
-export const meta = { url: 'http://localhost:8093/index.html', login: false, player: PLAYER }
+export const meta = { url: 'http://localhost:25303/index.html', login: false, player: PLAYER }
 
 // one area, so a change runs the whole suite : its scenarios follow one another (the menu, then the race)
 export const tags = Object.fromEntries(['AUDIO-NO-GESTURE', 'AUDIO-OUTPUT', 'AUDIO-MENU', 'AUDIO-RACE', 'AUDIO-STALL', 'AUDIO-SAVESTATE', 'AUDIO-REPORT'].map(id => [id, ['audio']]))

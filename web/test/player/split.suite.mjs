@@ -31,7 +31,7 @@ import * as autopilot from '../../ui/src/lib/autopilot.js'
 import { PLAYER, brief, pointName, recordWithSound, say, startAt, state, track, until } from './ctr.mjs'
 
 export const meta = {
-	url: 'http://localhost:8093/index.html',
+	url: 'http://localhost:25303/index.html',
 	login: false,
 	player: PLAYER,
 }

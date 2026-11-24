@@ -11,14 +11,14 @@
 //
 // RUN
 //   Build : web/dev.sh build debug
-//   Serve : python3 web/test/player/serve.py build-web-debug 8091 (it keeps the snapshots, /__states)
-//   Play  : the player harness (CLAUDE.md § Tests) on fast.suite.mjs, --url http://localhost:8091/index.html
+//   Serve : python3 web/test/player/serve.py build-web-debug 25301 (it keeps the snapshots, /__states)
+//   Play  : the player harness (CLAUDE.md § Tests) on fast.suite.mjs, --url http://localhost:25301/index.html
 // Not a node --test file.
 
 import { PLAYER, brief, open, saveState, state, stateLoaded, turbo, until } from './ctr.mjs'
 import { bootToMenu, onMainMenu } from './ctr.mjs'
 
-export const meta = { url: 'http://localhost:8091/index.html', login: false, player: PLAYER }
+export const meta = { url: 'http://localhost:25301/index.html', login: false, player: PLAYER }
 
 export const tags = {
 	STATE: ['harness', 'menu'],

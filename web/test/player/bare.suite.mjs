@@ -29,10 +29,10 @@
 //
 // RUN
 //   Build : web/build-web.sh debug -DCTR_WEB_PRELOAD_DISC=OFF ; ln -s ../assets/ctr-u.bin build-web-debug/
-//   Serve : python3 web/test/player/serve.py build-web-debug 8091
-//   Relay : (cd relay && RELAY_KEY=<key> PORT=8788 node relay.js)
-//   Play  : CTR_WORKTREE=<this repo> bash plans/ctr-native-web/tools/play.sh bare <session> 8091 -- \
-//             --set relay=ws://localhost:8788 --set rk=<key>
+//   Serve : python3 web/test/player/serve.py build-web-debug 25301
+//   Relay : (cd relay && RELAY_KEY=<key> PORT=25311 node relay.js)
+//   Play  : CTR_WORKTREE=<this repo> bash plans/ctr-native-web/tools/play.sh bare <session> 25301 -- \
+//             --set relay=ws://localhost:25311 --set rk=<key>
 // Not a node --test file.
 
 import { writeFileSync } from 'node:fs'
@@ -40,7 +40,7 @@ import { join } from 'node:path'
 import { bootFast, menuTo, open, runDirOf, say, shot, startAt, state, turbo, until } from './ctr.mjs'
 import { guestWindow, settled, share, waitIn } from './share.suite.mjs'
 
-export const meta = { url: 'http://localhost:8091/index.html', login: false, player: { gamepad: true, pressFrames: 8 } }
+export const meta = { url: 'http://localhost:25301/index.html', login: false, player: { gamepad: true, pressFrames: 8 } }
 
 export const tags = {
 	'BARE-PAGE': ['page'],
@@ -331,7 +331,7 @@ export default async ctx => {
 
 	await ctx.scenario('SHARE-BUTTON', async () => {
 		const { relay, rk = '' } = ctx.args
-		if (!relay) ctx.skip('no relay : --set relay=ws://localhost:8788 --set rk=<key>')
+		if (!relay) ctx.skip('no relay : --set relay=ws://localhost:25311 --set rk=<key>')
 		await home(ctx, true)
 		await startAt(ctx, 'menu')
 		await ctx.js(`for (const [k, v] of [['ctr-share.relay', ${JSON.stringify(relay)}], ['ctr-share.rk', ${JSON.stringify(rk)}]]) localStorage.setItem(k, v)

@@ -1,7 +1,7 @@
 // Standalone demo of web/net. Top : one host and one guest in this page exchange messages,
 // once per signaling backend (relay, MQTT, copy-paste) and once over the relay's WebSocket
 // path. Bottom : host here and join from another device with the link.
-// Configure with the page hash : #relay=ws://localhost:8787&rk=…&mqtt=ws://localhost:9001
+// Configure with the page hash : #relay=ws://localhost:25310&rk=…&mqtt=ws://localhost:25312
 // (a join link adds room / key / sig). window.__netDemo holds the results for automated checks.
 import { formatRoomLink, newRoom, parseRoomLink } from '../link.js';
 import { openRoom } from '../room.js';
@@ -11,7 +11,7 @@ const COUNT = 10;
 const MARKER = 'ctr-demo-plaintext';
 const hash = new URLSearchParams(location.hash.slice(1));
 const $ = (id) => document.getElementById(id);
-$('relay').value = hash.get('relay') || 'ws://localhost:8787';
+$('relay').value = hash.get('relay') || 'ws://localhost:25310';
 $('rk').value = hash.get('rk') || '';
 $('brokers').value = hash.get('mqtt') || MQTT_BROKERS.join(',');
 $('sig').value = hash.get('sig') || 'relay';

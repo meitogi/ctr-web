@@ -116,6 +116,6 @@ public broker runs the same tests on the real thing.
 `demo/index.html` runs a host and a guest in one page, once per backend (relay with
 WebRTC, relay forced to WebSocket, MQTT, copy-paste with both blobs shown), and a
 two-device mode with a backend list. Serve the repository root
-(`python3 -m http.server 8790`), run a relay (`RELAY_KEY=… node relay/relay.js`), open
-`http://localhost:8790/web/net/demo/index.html#relay=ws://localhost:8787&rk=…`
+(`python3 -m http.server 25304`), run a relay (`RELAY_KEY=… PORT=25310 node relay/relay.js`), open
+`http://localhost:25304/web/net/demo/index.html#relay=ws://localhost:25310&rk=…`
 (add `&mqtt=ws://…` for a local broker).

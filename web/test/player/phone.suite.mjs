@@ -16,9 +16,9 @@
 //
 // RUN
 //   Build : web/dev.sh build debug ; web/pages/assemble.sh build-web-debug build-web-debug-site
-//   Serve : python3 web/test/player/serve.py --phone build-web-debug-site 8092
-//   Play  : the player harness (CLAUDE.md § Tests) on phone.suite.mjs, --url http://localhost:8092/index.html
-//   The disc must already be stored in that origin's browser storage (any earlier suite on 8092).
+//   Serve : python3 web/test/player/serve.py --phone build-web-debug-site 25302
+//   Play  : the player harness (CLAUDE.md § Tests) on phone.suite.mjs, --url http://localhost:25302/index.html
+//   The disc must already be stored in that origin's browser storage (any earlier suite on 25302).
 // Not a node --test file.
 
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
@@ -26,7 +26,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PLAYER, open, phone, shot, tap } from './ctr.mjs'
 
-export const meta = { url: 'http://localhost:8092/index.html', login: false, player: PLAYER }
+export const meta = { url: 'http://localhost:25302/index.html', login: false, player: PLAYER }
 
 export const tags = {
 	'MEASURE-PANEL': ['page', 'race', 'harness'],

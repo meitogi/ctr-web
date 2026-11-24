@@ -20,7 +20,7 @@ import { join } from 'node:path'
 import { PLAYER, brief, menuTo, onMainMenu, open, recordWithSound, say, startAt, state, until } from './ctr.mjs'
 
 export const meta = {
-	url: 'http://localhost:8093/index.html',
+	url: 'http://localhost:25303/index.html',
 	login: false,
 	player: PLAYER,
 }

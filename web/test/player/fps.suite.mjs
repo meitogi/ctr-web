@@ -9,9 +9,9 @@
 //
 // RUN
 //   Build : web/build-web.sh release -DCTR_WEB_PRELOAD_DISC=ON
-//   Serve : python3 web/test/player/serve.py build-web-release 8093
+//   Serve : python3 web/test/player/serve.py build-web-release 25303
 //           (no-store : the agent browser caches across runs ; port forwarded)
-//   Play  : bash plans/ctr-native-web/tools/play.sh fps <session> 8093
+//   Play  : bash plans/ctr-native-web/tools/play.sh fps <session> 25303
 //   Browser : the agent browser on the Mac (`agent-browser up`, headless, real
 //   GPU ; never quote the Mesa sidecar's numbers).
 // Not a node --test file : `node --test web/test/*.test.js` never loads it.
@@ -19,7 +19,7 @@
 import { PLAYER, recordWithSound } from './ctr.mjs'
 
 export const meta = {
-	url: 'http://localhost:8093/index.html',
+	url: 'http://localhost:25303/index.html',
 	login: false,
 	player: PLAYER,
 }

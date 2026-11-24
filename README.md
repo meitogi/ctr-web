@@ -181,13 +181,13 @@ one game build, the page on one port. from the repo, with emsdk and cmake around
 web/dev.sh dev
 ```
 
-opens the dev page on http://localhost:8090 — the page's sources with hot reload, the debug game
+opens the dev page on http://localhost:25300 — the page's sources with hot reload, the debug game
 built the first time. rebuild the game with `web/dev.sh build`, then reload the page.
 `web/dev.sh prod` serves the site exactly as GitHub Pages gets it (`web/dev.sh prod release`
 checks it with the guard too).
 
 on a real phone : a phone needs https (the browser's storage, the sound worklet, install), so the
-debug site goes out through your own tunnel. `web/dev.sh phone` serves it on 8090 (nothing of the
+debug site goes out through your own tunnel. `web/dev.sh phone` serves it on 25300 (nothing of the
 game in it : the tests' snapshots, saves and replays answer 404) ; on the Mac, `web/phone-tunnel.sh`
 opens an frp tunnel to it (it checks what it needs and says what is missing — the frp client files in
 the gitignored `web/.phone-tunnel/`, the DNS record, the Traefik route) ; on the phone,
@@ -201,7 +201,7 @@ Bot switch, Settings › Dev the log and the game state too. none of it ships on
 
 the tests : `node --test` in `web/` for the page ; the player suites
 ([web/test/player/](web/test/player/)) drive a real browser over CDP against the debug game served
-by `python3 web/test/player/serve.py build-web-debug 8091` (and a relay on 8788 for Share's). three
+by `python3 web/test/player/serve.py build-web-debug 25301` (and a relay on 25311 for Share's). three
 levels, picked by [select.mjs](web/test/player/select.mjs) :
 
 - `node web/test/player/select.mjs` — **each change** : `node --test`, then only the scenarios the
@@ -215,7 +215,7 @@ levels, picked by [select.mjs](web/test/player/select.mjs) :
 
 it prints what it picked ; `--run` runs it, one suite after the other, timed — `CTR_PLAY` is the
 command that runs one suite (`{suite}` its name, `--only A,B` appended), e.g.
-`CTR_PLAY='node <the player harness>/e2e.mjs --suite web/test/player/{suite}.suite.mjs --url http://localhost:8091/index.html'`.
+`CTR_PLAY='node <the player harness>/e2e.mjs --suite web/test/player/{suite}.suite.mjs --url http://localhost:25301/index.html'`.
 
 the scenarios start where they need to be, not from the boot and the menus : a **snapshot** of the
 game (the main menu, a race's countdown — upstream's savestates) made once per build
@@ -247,20 +247,24 @@ shows each) :
 once. cards and recordings hold pieces of the game too : `web/test/player/.saves/` and `.replays/`,
 never committed, refused by the site's guard.
 
-the ports (one list : [web/dev-ports.tsv](web/dev-ports.tsv), checked by `web/dev.sh ports --check`) :
+the ports : the `ctr` rows of the devcontainer's port registry (`.devcontainer/ports.tsv`), read by
+`web/dev.sh` (25300 and 25310 without it) ; `web/dev.sh ports --check` checks this table against them.
+the LAN disc server (`wtf disc`) listens on 8099 on the LAN host, not in the container.
 
 <!-- ports -->
-| Port | Use | Forward in VS Code |
+| Port | Name | Use |
 |---|---|---|
-| 8090 | the dev page : wtf ctr dev (hot reload) or wtf ctr prod (the site as published) | yes |
-| 8091 | player suites' page server (one per parallel session) | yes |
-| 8092 | player suites' page server (one per parallel session) | yes |
-| 8093 | player suites' page server (one per parallel session) | yes |
-| 8787 | local relay, started by wtf ctr dev and prod | yes |
-| 8788 | player suites' relay | yes |
-| 8790 | the web/net and web/share demo pages | yes |
-| 9001 | MQTT stand-in (signaling suite) | yes |
-| 8099 | the LAN disc server (wtf disc), on the LAN host, not in the container | no |
+| 25300 | page | the dev page : wtf ctr dev / prod (Vite or serve.py) |
+| 25301 | player-1 | player suites' page server, one per parallel session |
+| 25302 | player-2 | player suites' page server, one per parallel session |
+| 25303 | player-3 | player suites' page server, one per parallel session |
+| 25304 | net-demo | the web/net and web/share demo pages |
+| 25310 | relay | local relay, started by wtf ctr dev and prod |
+| 25311 | suite-relay | player suites' relay |
+| 25312 | mqtt | MQTT stand-in of the signaling suite : the ctr plan's mqtt-standin.mjs, reached by the browser |
+| 25313 | relay-2 | second suite relay : a full room (RELAY_ROOM_MAX=1), relay-public's small one |
+| 25314 | relay-3 | third suite relay : relay-public's impatient one (RELAY_ALONE_S) |
+| 25319 | silent-relay | an origin nothing listens on : the netplay suites' silent relay |
 <!-- /ports -->
 
 ## credits (the real MVPs)

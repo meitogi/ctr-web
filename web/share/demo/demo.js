@@ -10,7 +10,7 @@ import { createSlots } from '../slots.js';
 
 const $ = (id) => document.getElementById(id);
 const hash = new URLSearchParams(location.hash.slice(1));
-$('relay').value = hash.get('relay') || 'ws://localhost:8787';
+$('relay').value = hash.get('relay') || 'ws://localhost:25310';
 $('rk').value = hash.get('rk') || '';
 
 const canvas = $('canvas');

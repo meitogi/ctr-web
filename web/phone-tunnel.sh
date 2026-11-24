@@ -1,11 +1,11 @@
 #!/bin/bash
 # web/phone-tunnel.sh — ON THE MAC (the machine running VS Code), not in the container.
-# Puts the page the container serves on 8090 (web/dev.sh phone) on https://ctr-dev.suuuper.app,
+# Puts the page the container serves on 25300 (web/dev.sh phone) on https://ctr-dev.suuuper.app,
 # for a phone : an frp client of its own (Docker), next to the one on the home server, through the
 # same frps on the VPS. Ctrl-C closes the tunnel ; nothing stays running.
 #
 #   bash web/phone-tunnel.sh            check everything, then open the tunnel (foreground)
-#   bash web/phone-tunnel.sh --check    check only : the files, the page on 8090, the DNS, https
+#   bash web/phone-tunnel.sh --check    check only : the files, the page on 25300, the DNS, https
 #
 # What it needs once, in web/.phone-tunnel/ of the main clone (gitignored, never in a site : the
 # same as web/.relay-key ; CTR_TUNNEL_DIR elsewhere) — the home frpc's own files,
@@ -14,7 +14,8 @@
 #               from it (its proxies are not)
 #   ca.crt, client.crt, client.key   that frpc's mTLS files
 # Settings : CTR_PHONE_HOST (ctr-dev.suuuper.app), CTR_PHONE_FRP_PORT (8098, frps' allowPorts
-# 8096-8199 : free on the VPS as of 2026-11-16), CTR_PAGE_PORT (8090).
+# 8096-8199 : free on the VPS as of 2026-11-16), CTR_PAGE_PORT (25300, the
+# devcontainer registry's ctr/page — not read here : the registry lives in the container).
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -24,7 +25,7 @@ DIR=${CTR_TUNNEL_DIR:-${here%%/.claude/worktrees/*}}
 [ -n "${CTR_TUNNEL_DIR:-}" ] || { [ "$DIR" = "$here" ] && DIR=$here/.phone-tunnel || DIR=$DIR/web/.phone-tunnel; }
 HOST=${CTR_PHONE_HOST:-ctr-dev.suuuper.app}
 FPORT=${CTR_PHONE_FRP_PORT:-8098}
-PAGE=${CTR_PAGE_PORT:-8090}
+PAGE=${CTR_PAGE_PORT:-25300}
 # frp's latest release when this was written (v0.72.0, 2026-11-04) ; the frps on the VPS runs
 # snowdreamtech/frps:latest — frp keeps a client and a server of nearby versions compatible
 IMAGE=snowdreamtech/frpc:0.72.0-alpine

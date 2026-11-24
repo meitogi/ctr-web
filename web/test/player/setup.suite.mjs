@@ -10,13 +10,13 @@
 // never committed, never in a site (web/pages/guard.sh) ; the saves (.saves/) and the recordings
 // (.replays/) too.
 //
-// RUN : the player harness on setup.suite.mjs, --url http://localhost:8091/index.html (served by
+// RUN : the player harness on setup.suite.mjs, --url http://localhost:25301/index.html (served by
 // web/test/player/serve.py). Not a node --test file.
 
 import { PLAYER, ensureSave, makeSave, pointName, recordRace, replayKept, say, startAt } from './ctr.mjs'
 import { SAVES } from './saves.mjs'
 
-export const meta = { url: 'http://localhost:8091/index.html', login: false, player: PLAYER }
+export const meta = { url: 'http://localhost:25301/index.html', login: false, player: PLAYER }
 
 export const tags = { SETUP: ['harness'], SAVES: ['harness', 'card'], RECORDINGS: ['harness', 'race'] }
 
