@@ -75,6 +75,33 @@
         <span>{T.touchSwipeSlide}<small>{T.touchSwipeSlideHelp}</small></span>
         <input id="ctr-touch-swipe-slide" type="checkbox" role="switch" class="switch" checked={s.touchSwipeSlide} onchange={(e) => settings.patch({ touchSwipeSlide: e.currentTarget.checked })} />
       </label>
+      <label class="setrow">
+        <span>{T.touchLateLock}<small>{T.touchLateLockHelp}</small></span>
+        <input id="ctr-touch-late-lock" type="checkbox" role="switch" class="switch" checked={s.touchLateLock} onchange={(e) => settings.patch({ touchLateLock: e.currentTarget.checked })} />
+      </label>
+      <label class="setrow">
+        <span>{T.touchLandHold}<small>{T.touchLandHoldHelp}</small></span>
+        <input id="ctr-touch-land-hold" type="checkbox" role="switch" class="switch" checked={s.touchLandHold} onchange={(e) => settings.patch({ touchLandHold: e.currentTarget.checked })} />
+      </label>
+      <label class="setrow">
+        <span>{T.touchSoftEnd}<small>{T.touchSoftEndHelp}</small></span>
+        <input id="ctr-touch-soft-end" type="checkbox" role="switch" class="switch" checked={s.touchSoftEnd} onchange={(e) => settings.patch({ touchSoftEnd: e.currentTarget.checked })} />
+      </label>
+      <label class="setrow">
+        <span>{T.touchHopDown}<small>{T.touchHopDownHelp}</small></span>
+        <input id="ctr-touch-hop-down" type="checkbox" role="switch" class="switch" checked={s.touchHopDown} onchange={(e) => settings.patch({ touchHopDown: e.currentTarget.checked })} />
+      </label>
+    {/if}
+
+    {#if has.stick}
+      <label class="setrow">
+        <span>{T.touchLinear}<small>{T.touchLinearHelp}</small></span>
+        <input id="ctr-touch-linear" type="checkbox" role="switch" class="switch" checked={s.touchLinear} onchange={(e) => settings.patch({ touchLinear: e.currentTarget.checked })} />
+      </label>
+      <label class="setrow">
+        <span>{T.touchFollow}<small>{T.touchFollowHelp}</small></span>
+        <input id="ctr-touch-follow" type="checkbox" role="switch" class="switch" checked={s.touchFollow} onchange={(e) => settings.patch({ touchFollow: e.currentTarget.checked })} />
+      </label>
     {/if}
 
     {#if has.retap}

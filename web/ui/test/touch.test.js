@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { PSX_BIT as B } from '../src/lib/guest-input.js'
 import { HOLD_DELAY, createHold } from '../src/lib/touch/hold.js'
 import { KINDS, band, hit, layout } from '../src/lib/touch/layouts.js'
-import { PAD_ANALOG, PAD_DIGITAL, createTouchPad } from '../src/lib/touch/pad.js'
+import { PAD_ANALOG, PAD_DIGITAL, createTouchPad, linearStick } from '../src/lib/touch/pad.js'
 
 const MINI = { W: 812, H: 375, left: 47, right: 47, bottom: 21, top: 0 }
 const MAX = { W: 932, H: 430, left: 59, right: 59, bottom: 21, top: 0 }
@@ -1050,4 +1050,159 @@ test('the start : a press in the last light is sent 300 ms before GO, even lifte
   m.pk(0, 1500)
   m.pad.down(1, ...m.at, 700)
   assert.equal(m.pk(710, 900), B.cross, 'the minimal pad : a pad, nothing timed')
+})
+
+// ---- E : what the lap driver's study changed (2026-12-01) ----
+// the packet with the game's « the kart is off the ground »
+const ePk = (pad) => (t, { slide = false, red = false, made = 0, air = false } = {}) => { const p = new Uint8Array(8); pad.packet(p, 0, true, t, slide, red, false, made, false, 0, air); return { bits: ~(p[2] | (p[3] << 8)) & 0xffff, lx: p[6] } }
+// the steering thumb down, moved `share` of the reach to the right
+const eSteer = (pad, z, share, t = 2000) => {
+  const [ox, oy] = [z.x + 60, z.y + z.h - 80]
+  pad.down(2, ox, oy, t)
+  pad.move(2, ox + z.reach * share, oy)
+  return [ox, oy]
+}
+
+test('E lockLateMs : the slide\'s full stick comes after the tap, the thumb\'s own stick until then', () => {
+  for (const late of [0, 230]) {
+    const { pad, R, z } = eRace()
+    const pk = ePk(pad)
+    pad.lockLateMs = late
+    eSteer(pad, z, 0.5)
+    pk(2010)
+    pad.down(1, ...R, 2050)
+    pad.up(1, 2120)
+    const first = pk(2130)
+    assert.equal(first.bits & B.r1, B.r1, 'the slide\'s R1')
+    assert.equal(first.lx, late ? 192 : 255, late ? 'the thumb\'s half stick' : 'full at once')
+    assert.equal(pk(2300).lx, late ? 192 : 255)
+    assert.equal(pk(2365).lx, 255, 'full before the landing')
+    assert.equal(pk(2500, { slide: true }).lx, 192, 'the game slides : the thumb\'s again')
+  }
+  // a late lock is a hop's : in a ramp's flight it ends, the thumb's own stick until the landing
+  const { pad, R, z } = eRace()
+  const pk = ePk(pad)
+  pad.lockLateMs = 230
+  eSteer(pad, z, 0.5)
+  pk(2010)
+  pad.down(1, ...R, 2050)
+  pad.up(1, 2120)
+  pk(2130, { air: true })
+  assert.equal(pk(2400, { air: true }).lx, 255)
+  assert.equal(pk(2600, { air: true }).lx, 192)
+})
+
+test('E landHold : a slide asked in the air waits for the landing ; the stick\'s lock still ends at 0.7 s', () => {
+  for (const hold of [false, true]) {
+    const { pad, R, z } = eRace()
+    const pk = ePk(pad)
+    pad.landHold = hold
+    eSteer(pad, z, 0.5)
+    pk(2010)
+    pad.down(1, ...R, 2050)
+    pad.up(1, 2120)
+    pk(2130, { air: true })
+    assert.equal(pk(2700, { air: true }).lx, 255, 'locked')
+    const late = pk(2900, { air: true })
+    assert.equal(late.bits & B.r1, hold ? B.r1 : 0, hold ? 'R1 kept in the air' : '0.7 s : let go')
+    assert.equal(late.lx, 192, 'the lock is over : the thumb\'s own stick')
+    if (!hold) continue
+    assert.equal(pk(3200, { slide: true }).bits & B.r1, B.r1, 'landed in a slide : kept')
+  }
+  // on the ground the wait is 0.7 s whatever the option
+  const { pad, R, z } = eRace()
+  const pk = ePk(pad)
+  pad.landHold = true
+  eSteer(pad, z, 0.5)
+  pk(2010)
+  pad.down(1, ...R, 2050)
+  pad.up(1, 2120)
+  pk(2130)
+  assert.equal(pk(2900).bits & B.r1, 0)
+})
+
+test('E softEnd : the third boost made ends the slide ; so does a touch kept on the right half, with no boost', () => {
+  const slideOn = () => {
+    const e = eRace()
+    const pk = ePk(e.pad)
+    eSteer(e.pad, e.z, 1)
+    pk(2010)
+    e.pad.down(1, ...e.R, 2050)
+    e.pad.up(1, 2120)
+    pk(2130)
+    pk(2400, { slide: true })
+    return { ...e, pk }
+  }
+  let e = slideOn()
+  assert.equal(e.pk(2500, { slide: true, made: 3 }).bits & B.r1, B.r1, 'off : kept after the third boost')
+  e = slideOn()
+  e.pad.softEnd = true
+  assert.equal(e.pk(2500, { slide: true, made: 2 }).bits & B.r1, B.r1, 'two boosts : kept')
+  assert.equal(e.pk(2600, { slide: true, made: 3 }).bits & B.r1, 0, 'the third : let go, the steering thumb still down')
+  e = slideOn()
+  e.pad.softEnd = true
+  e.pad.down(1, ...e.R, 2500)
+  assert.equal(e.pk(2600, { slide: true }).bits & B.r1, B.r1, 'a tap\'s length : still sliding')
+  assert.equal(e.pk(2760, { slide: true }).bits & (B.r1 | B.l1), 0, 'kept 250 ms : the slide let go')
+  e.pad.up(1, 2800)
+  assert.equal(e.pk(2810).bits & B.l1, 0, 'its lift taps no boost')
+  // a tap stays a boost
+  e = slideOn()
+  e.pad.softEnd = true
+  e.pad.down(1, ...e.R, 2500)
+  e.pad.up(1, 2600)
+  assert.equal(e.pk(2610, { slide: true }).bits & (B.r1 | B.l1), B.r1 | B.l1)
+})
+
+test('E hopDown : the hop starts at the contact ; an item\'s swipe takes back the slide its contact asked', () => {
+  let { pad, R, z } = eRace()
+  let pk = ePk(pad)
+  pad.hopDown = true
+  pad.down(1, ...R, 2000)
+  assert.equal(pk(2010).bits & B.r1, B.r1, 'the hop, the thumb still down')
+  pad.up(1, 2090)
+  assert.equal(pk(2100).bits & B.r1, B.r1)
+  assert.equal(pk(2300).bits & B.r1, 0, 'one hop, not a second at the lift')
+  ;({ pad, R, z } = eRace())
+  pk = ePk(pad)
+  pad.hopDown = true
+  eSteer(pad, z, 1)
+  pk(2010)
+  pad.down(1, ...R, 2050)
+  assert.equal(pk(2060).bits & B.r1, B.r1, 'turning : the slide\'s hop')
+  pad.move(1, R[0], R[1] - 30)
+  const p = pk(2100)
+  assert.equal(p.bits & (B.circle | B.up), B.circle | B.up, 'the item')
+  assert.equal(p.bits & B.r1, 0, 'the slide taken back')
+})
+
+test('E follow : the stick\'s centre follows a thumb gone past the reach', () => {
+  for (const follow of [false, true]) {
+    const { pad, z } = eRace()
+    const pk = ePk(pad)
+    pad.follow = follow
+    const [ox, oy] = eSteer(pad, z, 2)
+    assert.equal(pk(2010).lx, 255)
+    pad.move(2, ox + z.reach * 0.85, oy)
+    assert.equal(pk(2020).lx, follow ? 0x80 : 236, follow ? 'back by the reach and a bit : centred' : 'still far right of where it landed')
+  }
+})
+
+test('linear steering : the game is sent the stick that turns in proportion ; the slide\'s threshold stays the thumb\'s', () => {
+  assert.equal(linearStick(0.03), 0)
+  assert.equal(Math.round(linearStick(0.2) * 127), 95)
+  assert.equal(Math.round(linearStick(0.5) * 127), 113)
+  assert.equal(Math.round(linearStick(0.8) * 127), 126)
+  assert.equal(linearStick(0.9), 1)
+  const { pad, R, z } = eRace()
+  const pk = ePk(pad)
+  pad.steer = { reach: 1, curve: 1, linear: true }
+  eSteer(pad, z, 0.2)
+  assert.equal(pk(2010).lx, 0x80 + 95, 'a fifth of the travel : a fifth of the turn (the game\'s dead zone jumped)')
+  pad.down(1, ...R, 2050)
+  pad.up(1, 2120)
+  assert.equal(pk(2130).bits & B.r1, B.r1)
+  assert.equal(pk(2300).bits & B.r1, 0, 'a fifth of the travel is no slide : a hop')
+  pad.move(2, z.x + 60 + z.reach * 0.5, z.y + z.h - 80)
+  assert.equal(pk(2400, { slide: true }).lx, 192, 'in a slide : the stick as it is')
 })

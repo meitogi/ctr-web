@@ -46,6 +46,12 @@ export const KEYS = {
   touchAutoBoost: 'ctr-ui.touch-auto-boost',
   touchBuffer: 'ctr-ui.touch-buffer',
   touchSwipeSlide: 'ctr-ui.touch-swipe-slide',
+  touchLateLock: 'ctr-ui.touch-late-lock',
+  touchLandHold: 'ctr-ui.touch-land-hold',
+  touchSoftEnd: 'ctr-ui.touch-soft-end',
+  touchHopDown: 'ctr-ui.touch-hop-down',
+  touchLinear: 'ctr-ui.touch-linear',
+  touchFollow: 'ctr-ui.touch-follow',
   touchSound: 'ctr-ui.touch-sound',
   touchCustom: 'ctr-ui.touch-custom',
   touchTutorial: 'ctr-ui.touch-tutorial',
@@ -74,6 +80,9 @@ export const TOUCH_LAYOUTS = ['e', 'a', 'b', 'c', 'd', 'mine']
 export const TOUCH_OFFERED = ['e', 'mine']
 /** how long a boost tapped before the meter's red waits for it (lib/touch/pad.js bufferMs) */
 export const TOUCH_BUFFER_MS = 80
+/** layout E : how long after a slide's tap the page puts the stick full (lib/touch/pad.js lockLateMs) —
+ * a hop lands 0.37 s after its tap, the game reads the stick on the frame before */
+export const TOUCH_LOCK_LATE_MS = 230
 export const TOUCH_SIZES = ['s', 'm', 'l']
 export const TOUCH_HOLD_MS = Object.freeze({ min: 400, max: 1500, default: 800 })
 /** how long the slide (R1) outlives a lift of the thumb, for a re-touch to boost ; 0 = off */
@@ -173,6 +182,16 @@ export function loadSettings(storage, { deviceKey = KEYS.device } = {}) {
     touchBuffer: read(storage, KEYS.touchBuffer) !== '0',
     // layout E, to try (the user, 2026-11-19) : a swipe left / right slides, a tap uses the item
     touchSwipeSlide: read(storage, KEYS.touchSwipeSlide) === '1',
+    // layout E, from the lap driver's study (2026-12-01 ; lib/touch/pad.js) — on : the slide's full
+    // stick at the landing only, a slide asked in the air kept to the landing, the slide let go
+    // without lifting the steering thumb ; to try, off : the hop at the contact, the proportional
+    // stick, the stick's centre following the thumb
+    touchLateLock: read(storage, KEYS.touchLateLock) !== '0',
+    touchLandHold: read(storage, KEYS.touchLandHold) !== '0',
+    touchSoftEnd: read(storage, KEYS.touchSoftEnd) !== '0',
+    touchHopDown: read(storage, KEYS.touchHopDown) === '1',
+    touchLinear: read(storage, KEYS.touchLinear) === '1',
+    touchFollow: read(storage, KEYS.touchFollow) === '1',
     // the page's own sounds : a tick at the red, a chime on a boost made
     touchSound: read(storage, KEYS.touchSound) !== '0',
     // « my pad » : the layout built in the editor, null until then
@@ -210,6 +229,12 @@ function saveSettings(storage, s, deviceKey) {
   write(storage, KEYS.touchAutoBoost, s.touchAutoBoost ? null : '0')
   write(storage, KEYS.touchBuffer, s.touchBuffer ? null : '0')
   write(storage, KEYS.touchSwipeSlide, s.touchSwipeSlide ? '1' : null)
+  write(storage, KEYS.touchLateLock, s.touchLateLock ? null : '0')
+  write(storage, KEYS.touchLandHold, s.touchLandHold ? null : '0')
+  write(storage, KEYS.touchSoftEnd, s.touchSoftEnd ? null : '0')
+  write(storage, KEYS.touchHopDown, s.touchHopDown ? '1' : null)
+  write(storage, KEYS.touchLinear, s.touchLinear ? '1' : null)
+  write(storage, KEYS.touchFollow, s.touchFollow ? '1' : null)
   write(storage, KEYS.touchSound, s.touchSound ? null : '0')
   write(storage, KEYS.touchCustom, s.touchCustom ? JSON.stringify(s.touchCustom) : null)
   write(storage, KEYS.touchTutorial, s.touchTutorial === 'seen' ? '1' : s.touchTutorial === 'new' ? '0' : null)

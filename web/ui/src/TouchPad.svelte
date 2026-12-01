@@ -9,7 +9,7 @@
   // Cheap on a phone (session 41 : ~30 fps with little headroom) : the controls' places are
   // computed on a resize only ; a finger's move writes the stick's knob and the pressed classes,
   // nothing else ; the hold's ring is a CSS animation.
-  import { TOUCH_BUFFER_MS, TOUCH_STEER, touchTraits } from './lib/settings.js'
+  import { TOUCH_BUFFER_MS, TOUCH_LOCK_LATE_MS, TOUCH_STEER, touchTraits } from './lib/settings.js'
   import { createCue } from './lib/touch/cue.js'
   import { ui } from './state.svelte.js'
   import { live } from './store.js'
@@ -125,12 +125,17 @@
     pad.slideMs = mode === 'enhanced' ? s.touchSlideMs : 0
     pad.rockPx = mode === 'enhanced' ? s.touchRockPx : 0
     pad.slideHoldMs = mode === 'enhanced' ? s.touchSlideHoldMs : 0
-    pad.steer = mode === 'enhanced' ? TOUCH_STEER[s.touchSteer] : { reach: 1, curve: 1 }
+    pad.steer = mode === 'enhanced' ? { ...TOUCH_STEER[s.touchSteer], linear: s.touchLinear } : { reach: 1, curve: 1 }
     // the slide from the stick : a stick to re-touch (A, B, D)
     pad.retapMs = mode === 'enhanced' && has.retap ? s.touchRetapMs : 0
     pad.autoBoost = mode === 'enhanced' && has.gesture && s.touchAutoBoost
     pad.bufferMs = mode === 'enhanced' && s.touchBuffer ? TOUCH_BUFFER_MS : 0
     pad.swipeSlide = mode === 'enhanced' && has.gesture && s.touchSwipeSlide
+    pad.lockLateMs = mode === 'enhanced' && has.gesture && s.touchLateLock ? TOUCH_LOCK_LATE_MS : 0
+    pad.landHold = mode === 'enhanced' && has.gesture && s.touchLandHold
+    pad.softEnd = mode === 'enhanced' && has.gesture && s.touchSoftEnd
+    pad.hopDown = mode === 'enhanced' && has.gesture && s.touchHopDown
+    pad.follow = mode === 'enhanced' && s.touchFollow
   })
   $effect(() => {
     pad.show(shown)

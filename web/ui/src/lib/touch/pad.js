@@ -36,6 +36,25 @@ const BRAKE_CONE = Math.tan(Math.PI / 9)
 // long before GO — the game boosts a press 167 to 433 ms before GO and chokes one held longer
 // (VehStuckProc.c)
 export const START_AT_MS = 300
+// E, `softEnd` : a touch kept this long on the right half during a slide lets the slide go (a
+// boost's tap is 90 to 110 ms long, two thirds of them under 140)
+export const SLIDE_END_MS = 250
+// E, `lockLateMs` : a late lock ends this long after the tap — a hop lands 270 to 370 ms after it
+// (16 to 22 of the game's input reads, measured in a race, 42b)
+const LOCK_END_MS = 450
+// E, `landHold` : how long a slide asked in the air may wait for the landing, at most
+const LAND_HOLD_MS = 3000
+// E, `follow` : the stick's centre is dragged once the thumb is this far past the reach
+const FOLLOW = 1.15
+// `steer.linear` : the stick the game needs for a share `u` of the full turn (VehPhysJoystick.c :
+// nothing inside its dead zone, 48 of 127 ; a fifth of the turn at 95, three quarters at 126, the
+// whole turn at 127 only) — the thumb's travel then turns the kart in proportion
+const LINEAR_DEAD = 0.06
+export const linearStick = (u) => {
+  if (u < LINEAR_DEAD) return 0
+  const d = u >= 0.865 ? 127 : u <= 0.2 ? 48 + (u * 47) / 0.2 : Math.min(126, 95 + ((u - 0.2) * 47) / 0.8)
+  return d / 127
+}
 
 /**
  * @param {{ hold?: { delay?: number, enabled?: boolean } }} [opts]
@@ -126,7 +145,21 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
   // player's again (centred : the game's middle curve) ; a tap (lifted inside 200 ms) uses the item
   // when the kart holds one (the game's word, `item`), the hop then being the 200 ms still touch.
   // Such a slide ends on a steering thumb lifted only if one came down during it.
+  // What a touch player loses to a pad (the lap driver's study, 2026-12-01), each its own option :
+  // `lockLateMs` : the slide's full stick (turnLock) comes that long after the tap, not with it —
+  // held from the tap, the kart turns all through the hop and starts the slide inside the corner —
+  // and ends LOCK_END_MS after it ;
+  // `landHold` : a slide asked in the air waits for the landing (the game's word, `air`), not 0.7 s
+  // — a ramp's flight is longer ; the stick's lock still ends at 0.7 s, the thumb turns it itself ;
+  // `softEnd` : the slide is let go without lifting the steering thumb — by the page once the third
+  // boost is made (the game gives no fourth), by the player with a touch kept SLIDE_END_MS on the
+  // right half ;
+  // `hopDown` : the hop (or the slide's hop) starts when the thumb lands, not when it lifts — a
+  // tap's length and its spread taken off a jump's timing ; an item's swipe then starts with a hop ;
+  // `follow` : the stick's centre follows a thumb gone past the reach, so coming back is the same
+  // move wherever the thumb has drifted.
   let eSlide = null // { since, seen, dir, thumb }
+  let airborne = false
   let hasItem = false
   let r1Until = 0
   let circleUntil = 0
@@ -147,9 +180,9 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
   let wasGo = false
   let clock = 0 // the time of the read in progress (the brake's flick)
   const goLatched = () => hold.state === 'held' || hold.state === 'retouched'
-  const hopOrSlide = (t) => {
+  const hopOrSlide = (t, by = null) => {
     const v = lastStick ? Math.hypot(lastStick[0], lastStick[1]) : 0
-    if (v >= 0.35) eSlide = { since: t, seen: false, turn: Math.sign(lastStick[0]) }
+    if (v >= 0.35) eSlide = { since: t, seen: false, turn: Math.sign(lastStick[0]), by }
     else r1Until = -1 // a hop : R1 for 100 ms from the next pull
   }
   const rocked = (f, y, w) => (y - f.restY > self.rockPx) || (w > 0 && f.restW > 0 && w > f.restW * 1.5)
@@ -192,7 +225,11 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
           fingers[id].auto = !!autoAt // this red's boost is the page's : the lift adds none
           if (atOnce) boostPending = true
         }
-        else fingers[id].mode = 'pending'
+        else {
+          fingers[id].mode = 'pending'
+          // the hop at the contact — but a tap that would use the item (swipeSlide) waits for its lift
+          if (self.hopDown && !(self.swipeSlide && hasItem)) { fingers[id].hopped = true; hopOrSlide(t, id) }
+        }
         boostAt = { x, y }
         return true
       }
@@ -251,7 +288,19 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
           f.mode = 'done'
           circleUntil = -1
           itemDir = dy < 0 ? B.up : B.down
+          // (hopDown : the touch was the item's — the slide its contact asked is taken back)
+          if (f.hopped && eSlide && !eSlide.seen && eSlide.by === id) eSlide = null
         } else if (Math.hypot(dx, dy) >= SWIPE_PX) f.moved = true
+      }
+      if (f.start.type === 'stick' && self.follow && !f.drift) {
+        const reach = f.start.reach * self.steer.reach * FOLLOW
+        const dx = x - f.ox
+        const dy = y - f.oy
+        const len = Math.hypot(dx, dy)
+        if (len > reach) {
+          f.ox += (dx / len) * (len - reach)
+          f.oy += (dy / len) * (len - reach)
+        }
       }
       if (f.start.anchor && self.rockPx > 0) {
         if (!f.rock && rocked(f, y, w)) {
@@ -269,11 +318,11 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
       const f = fingers[id]
       if (!f) return false
       const r = self.read(id)
-      if (f.start.gesture && f.mode === 'pending' && !f.moved) {
+      if (f.start.gesture && f.mode === 'pending' && !f.moved && !f.hopped) {
         if (self.swipeSlide && hasItem && racing && t - f.t0 < 200) { circleUntil = -1; itemDir = 0 }
         else hopOrSlide(t)
       }
-      if (f.start.gesture && f.mode === 'slideWait' && !f.moved && !f.auto && (sliding || eSlide)) boostPending = true
+      if (f.start.gesture && f.mode === 'slideWait' && !f.moved && !f.auto && !f.ended && (sliding || eSlide)) boostPending = true
       // a steering thumb lifted while turning : the stick kept for a re-touch (not after a slide)
       if (f.start.type === 'stick' && !f.drift && self.retapMs > 0 && racing && f.raw && Math.hypot(f.raw[0], f.raw[1]) >= 0.4) {
         stickMemo = { raw: f.raw, out: r.stick, until: t + self.retapMs }
@@ -297,6 +346,7 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
       boostWait = 0
       autoAt = 0
       turnLock = null
+      airborne = false
       startArmed = false
       hold.reset()
       cross = false
@@ -312,6 +362,7 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
       let go = false
       let gas = false // the brake stick pushed up (see `gas` below)
       let stick = null
+      let lin = null
       let at = null
       const ids = []
       for (const id in fingers) {
@@ -333,6 +384,12 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
           const curved = len > 0 ? Math.min(1, len) ** curve / Math.min(1, len) : 0
           stick = [dx * k * curved, dy * k * curved]
           f.raw = [dx * k, dy * k]
+          // the proportional stick, outside a slide : what the game is sent for this travel (the
+          // page's own thresholds stay on `stick`)
+          if (self.steer.linear && !sliding && len > 0) {
+            const g = linearStick(Math.min(1, len)) / Math.min(1, len)
+            lin = [dx * k * g, dy * k * g]
+          }
           at = { ox: f.ox, oy: f.oy, x: f.ox + dx * k * reach, y: f.oy + dy * k * reach }
           if (f.drift) {
             bits |= B.r1
@@ -393,14 +450,15 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
         }
         bits |= b
       }
-      return { bits, go, gas, stick, at, ids }
+      return { bits, go, gas, stick, lin, at, ids }
     },
     /**
      * The pad now, as an 8-byte PSX packet at dst[at] (status, id, buttons lo / hi, right x y, left
      * x y) ; `race` : a race is driven (the game's word). Returns 0 while hidden.
      */
-    packet(dst, at, race, now, slide = false, red = false, revving = false, made = 0, item = false, lights = 0) {
+    packet(dst, at, race, now, slide = false, red = false, revving = false, made = 0, item = false, lights = 0, air = false) {
       hasItem = !!item
+      airborne = !!air
       clock = now
       if (race !== racing) {
         racing = race
@@ -453,8 +511,12 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
       // E : a finger still 200 ms on the right half, neither moved nor lifted : the hop / the slide
       for (const id in fingers) {
         const f = fingers[id]
-        if (f.start.gesture && f.mode === 'pending' && !f.moved && now - f.t0 >= 200) { f.mode = 'done'; hopOrSlide(now) }
+        if (f.start.gesture && f.mode === 'pending' && !f.moved && now - f.t0 >= 200) { f.mode = 'done'; if (!f.hopped) hopOrSlide(now) }
+        // softEnd : a touch kept on the right half in a slide lets the slide go (and taps no boost)
+        if (self.softEnd && f.start.gesture && (f.mode === 'slide' || f.mode === 'slideWait') && !f.moved && !f.ended && eSlide && sliding && now - f.t0 >= SLIDE_END_MS) { f.ended = true; eSlide = null }
       }
+      // softEnd : the third boost made, the slide has nothing left to give
+      if (self.softEnd && eSlide && sliding && made >= 3 && !boostUntil && !boostPending) eSlide = null
       // between a steering thumb's lift and its re-touch, the stick stays where it was
       if (stickMemo && now > stickMemo.until) stickMemo = null
       if (!stick && stickMemo) stick = stickMemo.out
@@ -487,7 +549,8 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
         if (steering) eSlide.thumb = true
         eSlide.since ??= now
         const lifted = eSlide.dir ? eSlide.thumb && !steering : !steering
-        if ((bits & B.square) || !racing || lifted || (eSlide.seen && !sliding) || (!eSlide.seen && now - eSlide.since > 700)) eSlide = null
+        const wait = self.landHold && airborne ? LAND_HOLD_MS : 700
+        if ((bits & B.square) || !racing || lifted || (eSlide.seen && !sliding) || (!eSlide.seen && now - eSlide.since > wait)) eSlide = null
         else {
           bits |= B.r1
           // a swiped slide : turned that way until the game slides
@@ -508,7 +571,12 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
           : stick && stick[0] !== 0 && Math.hypot(stick[0], stick[1]) >= 0.35 ? Math.sign(stick[0]) : 0
         if (dir) turnLock = { dir }
       }
-      if (turnLock) stick = [turnLock.dir, stick ? stick[1] : 0]
+      // (a late lock is a hop's : it ends once a hop would have landed — a ramp's flight is longer,
+      // and the kart would turn in the air all the way down)
+      const locked = turnLock && now - r1Since >= self.lockLateMs && (!self.lockLateMs || now - r1Since <= LOCK_END_MS)
+      if (locked) stick = [turnLock.dir, stick ? stick[1] : 0]
+      // the proportional stick : the thumb's own stick only (a lock, a swiped slide are the page's)
+      const out = stick && stick === r.stick && r.lin ? r.lin : stick
       if (circleUntil === -1) circleUntil = now + 100
       if (circleUntil && now < circleUntil) bits |= B.circle | itemDir
       else circleUntil = itemDir = 0
@@ -561,8 +629,8 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
       dst[at + 3] = buttons >> 8
       dst[at + 4] = 0x80
       dst[at + 5] = 0x80
-      dst[at + 6] = stick ? byte(stick[0]) : 0x80
-      dst[at + 7] = stick ? byte(stick[1]) : 0x80
+      dst[at + 6] = out ? byte(out[0]) : 0x80
+      dst[at + 7] = out ? byte(out[1]) : 0x80
       return 1
     },
     /** The page taps these buttons itself, 100 ms from the next pull — shown or not (Start : the pause). */
@@ -592,6 +660,16 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
     bufferMs: 0,
     /** E : a swipe left / right on the right half slides that way ; a tap uses the item held */
     swipeSlide: false,
+    /** E : the slide's full stick comes this long after its tap (ms) ; 0 = with the tap */
+    lockLateMs: 0,
+    /** E : a slide asked in the air waits for the landing */
+    landHold: false,
+    /** E : the slide let go by the third boost, or by a touch kept on the right half */
+    softEnd: false,
+    /** E : the hop starts when the thumb lands, not when it lifts */
+    hopDown: false,
+    /** the stick's centre follows a thumb gone past the reach */
+    follow: false,
     /** the slide's boosts made, as the game counts them (0 outside a slide) */
     get boosts() { return boosts },
     /** called with that count when it changes */
@@ -602,7 +680,8 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
     get eSliding() { return !!eSlide },
     /** how long a steering thumb's lift waits for a re-touch that starts the slide ; 0 = off */
     retapMs: 0,
-    /** the stick's sensitivity : full lock at `reach` × the zone's reach, |v| ** `curve` */
+    /** the stick's sensitivity : full lock at `reach` × the zone's reach, |v| ** `curve` ; `linear` :
+     * the game is sent the stick that turns the kart in proportion to the thumb's travel */
     steer: { reach: 1, curve: 1 },
     /** the held slide's state : idle · pressing · held */
     get slideLock() { return slideLock },

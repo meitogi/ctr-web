@@ -11,7 +11,7 @@
 //                                    while the game runs waits for a restart (include/platform/
 //                                    native_web_ui.h : the menus open everything but Adventure, the
 //                                    save is never written)
-//   touch(HEAPU8, dst, racing, sliding, red, revving, boosts, item, lights)  the touch pad's 8-byte PSX packet at dst
+//   touch(HEAPU8, dst, racing, sliding, red, revving, boosts, item, lights, air)  the touch pad's 8-byte PSX packet at dst
 //                                    (lib/touch/pad.js), 1 while its controls are shown ; `racing` : a
 //                                    race is driven, `sliding` : the first player's kart is in a slide,
 //                                    `red` : its turbo meter is where a tap gives the boost,
@@ -69,7 +69,7 @@ export function createInputHook(settings, ui, { players = null, touch = null, no
     players,
     blocked: () => ui.blocked(),
     unlockAll: () => (unlockAtStart ??= !!settings.get().unlockAll),
-    touch: (heapu8, dst, racing, sliding = false, red = false, revving = false, boosts = 0, item = false, lights = 0) => (touch ? touch.packet(heapu8, dst, !!racing, now(), !!sliding, !!red, !!revving, boosts, !!item, lights) : 0),
+    touch: (heapu8, dst, racing, sliding = false, red = false, revving = false, boosts = 0, item = false, lights = 0, air = false) => (touch ? touch.packet(heapu8, dst, !!racing, now(), !!sliding, !!red, !!revving, boosts, !!item, lights, !!air) : 0),
   }
 }
 
