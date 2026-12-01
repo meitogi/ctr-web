@@ -515,8 +515,9 @@ export function createTouchPad({ hold: holdOpts = {} } = {}) {
         // softEnd : a touch kept on the right half in a slide lets the slide go (and taps no boost)
         if (self.softEnd && f.start.gesture && (f.mode === 'slide' || f.mode === 'slideWait') && !f.moved && !f.ended && eSlide && sliding && now - f.t0 >= SLIDE_END_MS) { f.ended = true; eSlide = null }
       }
-      // softEnd : the third boost made, the slide has nothing left to give
-      if (self.softEnd && eSlide && sliding && made >= 3 && !boostUntil && !boostPending) eSlide = null
+      // softEnd : the third boost made (the game has counted it), the slide has nothing left to give —
+      // let go on that very pull : each pull more is the kart turning further into the corner
+      if (self.softEnd && eSlide && sliding && made >= 3) eSlide = null
       // between a steering thumb's lift and its re-touch, the stick stays where it was
       if (stickMemo && now > stickMemo.until) stickMemo = null
       if (!stick && stickMemo) stick = stickMemo.out
