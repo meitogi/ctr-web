@@ -66,13 +66,14 @@ measured yet.
 - **touch controls.** three ways to play, Settings › Controls › Touch :
   - **Enhanced** (the default on a touch screen) : made for the game, two thumbs and no button to
     aim at. left thumb anywhere on the left = a stick, right where it lands ; pushed straight up it
-    goes, pulled straight down it brakes, then backs up ; in a slide it doses the curve (into the
+    goes, flicked straight down it brakes, then backs up (let go, it goes again) ; in a slide it doses the curve (into the
     turn tight, away wide) and lifting it ends the slide. the right half of the screen is one gesture : hold = GO, a tap = a
     hop, a tap while turning = a slide, a tap in a slide = its boost (the side turns red at the
     moment, « 1 · 2 · 3 » counts them ; the first is made for you, the other two are yours).
-    swipe up or down there = your item, forward or behind (a bomb rolls backward, a potion is
-    thrown ahead). **GO holds itself** once you've kept it pressed 0.8 s in a race (a plain press
-    first : the start boost is yours) — the brake, the pause or the finish let go.
+    swipe up or down there = your item, forward or behind, in a slide too (a bomb rolls
+    backward, a potion is thrown ahead). **GO holds itself** once you've kept it pressed 0.8 s in a race (the start :
+    press when the last light comes on, the boost is timed for you) — the pause or the finish let
+    go.
     a switch to try instead : swipe left or right to slide that way, a tap uses your item (the hop
     is then a touch held still). held upright, the game goes to the top and the controls, smaller,
     to the band under it. **your own** pad : « Edit my pad » starts from the default or from four

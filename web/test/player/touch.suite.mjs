@@ -11,7 +11,7 @@
 //   TOUCH-START-BOOST  the start boost by hand : GO pressed during the countdown gives the boost
 //                      (__ctr.kart.reserves after GO), the hold not locked before GO
 //   TOUCH-HOLD         GO held 0.8 s locks : the finger lifted, Cross stays (__ctr.kart.cross) ;
-//                      the brake lets go ; a tap on GO lets go ; the pause lets go ; off in Settings
+//                      the brake lifts Cross, the hold kept ; a tap on GO lets go ; the pause lets go ; off in Settings
 //                      GO is a plain button
 //   TOUCH-MENUS-BACK   the menus by touch : the D-pad moves the main menu, OK opens Time Trial's
 //                      screens, BACK (Triangle) comes back, every time
@@ -36,6 +36,16 @@
 //                      itself — the game's « sliding » reaches the page —, R lights up at the boost's
 //                      moment (the game's red meter), stays held with the thumb
 //                      lifted, a double tap on R lets it go
+//   TOUCH-E-GENTLE-SLIDE layout E : the stick at ~0.6 (a thumb turning, short of the game's ~91 %)
+//                      and a tap : the game slides, 3 tries of 3 (the stick put full until it does)
+//   TOUCH-E-AUTO-BOOST layout E : the auto first boost, tapped 330 ms into the red, grants ≥ 1000
+//                      reserves (at the red's edge it was 128)
+//   TOUCH-E-SLIDE-ITEM layout E : in a slide, a missile in hand (ctrDev.item), a swipe down uses it
+//                      and the slide goes on
+//   TOUCH-E-BRAKE-FLICK layout E : a hard turn pulled 30° down for 2 s never brakes ; a flick
+//                      straight down brakes, the speed drops ; let go, GO still held, it rises again
+//   TOUCH-START-LIGHT  the countdown : E's right half tapped as the third light comes on gives the
+//                      start boost (sent 300 ms before GO) ; the same tap on the minimal pad, none
 //
 // RUN : the player harness (CLAUDE.md § Tests) on touch.suite.mjs, --url http://localhost:25303/index.html
 // Not a node --test file.
@@ -67,6 +77,11 @@ export const tags = {
 	'TOUCH-E-COUNTERSTEER': ['input', 'race'],
 	'TOUCH-EDITOR': ['input', 'page'],
 	'TOUCH-TUTORIAL': ['input', 'page'],
+	'TOUCH-E-GENTLE-SLIDE': ['input', 'race'],
+	'TOUCH-E-AUTO-BOOST': ['input', 'race'],
+	'TOUCH-E-SLIDE-ITEM': ['input', 'race'],
+	'TOUCH-E-BRAKE-FLICK': ['input', 'race'],
+	'TOUCH-START-LIGHT': ['input', 'race'],
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms))
@@ -99,9 +114,10 @@ const kart = async ctx => (await state(ctx))?.kart ?? null
 
 /**
  * What the game pulls from the touch pad from now on : `pulls(ctx)` returns and empties the list,
- * one [buttons pressed (active high), sliding, red, boosts made, the stick's y byte] per pull.
+ * one [buttons pressed (active high), sliding, red, boosts made, the stick's y byte, its x byte, the
+ * turbo's reserves (__ctr.kart), the kart's state (2 : sliding), the countdown left] per pull.
  */
-const spy = ctx => ctx.js("const t = Module.ctrInput.touch; window.__pulls = []; Module.ctrInput.touch = (h, d, ...a) => { const ok = t(h, d, ...a); if (ok) { __pulls.push([~(h[d + 2] | (h[d + 3] << 8)) & 0xffff, a[1] ? 1 : 0, a[2] ? 1 : 0, a[4] | 0, h[d + 7]]); if (__pulls.length > 6000) __pulls.shift() } return ok }; return true")
+const spy = ctx => ctx.js("const t = Module.ctrInput.touch; window.__pulls = []; Module.ctrInput.touch = (h, d, ...a) => { const ok = t(h, d, ...a); if (ok) { const c = window.__ctr; __pulls.push([~(h[d + 2] | (h[d + 3] << 8)) & 0xffff, a[1] ? 1 : 0, a[2] ? 1 : 0, a[4] | 0, h[d + 7], h[d + 6], c?.kart?.reserves ?? 0, c?.karts?.[0]?.state ?? -1, a[6] | 0]); if (__pulls.length > 6000) __pulls.shift() } return ok }; return true")
 const pulls = ctx => ctx.js('const p = window.__pulls; window.__pulls = []; return p')
 /** E in a Time Trial, GO held by itself, the kart at speed. */
 async function eDriving(ctx, s = {}, at = TT, fast = 9000) {
@@ -309,12 +325,17 @@ export default async ctx => {
 		out.push('0.3 s : plain')
 		await lockGo()
 		out.push('1.3 s : locked, finger off, Cross held')
+		// the brake lifts Cross while it brakes and keeps the held GO (2026-12-01 : a brake made by
+		// mistake no longer stopped the race's GO)
 		await f.on(3, 'brake')
 		await sleep(300)
+		const braking = [(await touchState(ctx)).hold, (await kart(ctx)).cross]
 		await f.off(3)
 		await sleep(300)
-		if ((await touchState(ctx)).hold !== 'idle' || (await kart(ctx)).cross) throw new Error('the brake did not let go')
-		out.push('brake : let go')
+		const after = [(await touchState(ctx)).hold, (await kart(ctx)).cross]
+		if (braking[1]) throw new Error('the brake : Cross still down')
+		if (braking[0] !== 'held' || after[0] !== 'held' || !after[1]) throw new Error(`the brake let go of the held GO : braking ${braking}, after ${after}`)
+		out.push('brake : Cross lifted, the hold kept, Cross back once let go')
 		await lockGo()
 		await f.on(2, 'go')
 		await sleep(150)
@@ -495,7 +516,10 @@ export default async ctx => {
 		const turn = await pulls(ctx)
 		if (turn.some(p => p[0] & 0x8000)) throw new Error('a turn brakes')
 		const fast = (await kart(ctx)).speed
-		// straight down : the brake, Cross let go ; kept down : the kart backs up
+		// a flick straight down (the thumb put down and pulled at once, 2026-12-01) : the brake, Cross
+		// lifted ; kept down : the kart backs up
+		await f.up(1)
+		await f.down(1, x, y)
 		await f.move(1, x, y + 60)
 		await sleep(1500)
 		const braking = await pulls(ctx)
@@ -764,6 +788,171 @@ export default async ctx => {
 		if (!hand.some(p => p[0] & 0x400)) throw new Error(`the player's tap at the third red : no L1 (${JSON.stringify(await touchState(ctx))} ${hand.slice(0, 12).map(p => p[0].toString(16) + '/' + p[1] + p[2] + p[3]).join(' ')})`)
 		if (!drawn || drawn.made !== 2 || drawn.now !== 3) throw new Error(`« 1 · 2 · 3 » at the third red : ${JSON.stringify(drawn)}`)
 		return `in the race : the first red tapped by the page (L1 in ${first} pulls), the game counts ${made}, the zone red (${seen.bg}), the pips at ${seen.made} · the second and third reds (${reds} pulls, said to the page) : no L1 by the page, the player's tap gives it, the pips show 2 made and 3 now`
+	})
+
+	// 2026-12-01 : the game starts a slide on the hop's landing only with the stick past ~91 % (its
+	// |stick| ≥ 116 of 127 ; measured : 0.90 hopped, 0.92 slid) — a thumb turning is rarely there. The
+	// stick at ~0.6 and a tap : the page puts it full that way until the game slides (turnLock).
+	await ctx.scenario('TOUCH-E-GENTLE-SLIDE', async () => {
+		const rows = []
+		for (let i = 0; i < 3; i++) {
+			const { f, right, zone } = await eDriving(ctx)
+			await spy(ctx)
+			const [x, y] = [zone.x + zone.w / 2, zone.y + zone.h / 2]
+			// full lock at 46 × 0.65 px on this phone (medium steering), the output |v| ** 0.7 : 14 px ≈ 0.6
+			await f.down(1, x, y)
+			await f.move(1, x + 14, y)
+			await sleep(150)
+			const before = (await pulls(ctx)).at(-1)?.[5]
+			await f.down(2, right.cx, right.cy)
+			await sleep(80)
+			await f.up(2)
+			const st = await until(ctx, 'the slide', c => c.karts?.[0]?.state === 2, { timeout: 3000, every: 30 }).catch(() => null)
+			await sleep(300)
+			await f.all()
+			const list = await pulls(ctx)
+			const locked = Math.max(0, ...list.filter(p => (p[0] & 0x800) && !p[1]).map(p => p[5]))
+			rows.push({ before, locked, slid: !!st, pulls: list.filter(p => p[7] === 2).length })
+		}
+		const said = rows.map(r => `x byte ${r.before}, ${r.locked} with R1 before the slide, ${r.slid ? `slid (${r.pulls} pulls)` : 'no slide'}`).join(' · ')
+		if (rows.some(r => !(r.before >= 190 && r.before <= 215))) throw new Error(`the stick not at ~0.6 : ${said}`)
+		if (rows.some(r => !r.slid)) throw new Error(`the stick at ~0.6 and a tap : ${said}`)
+		return `the stick at ~0.6 and a tap, 3 tries : ${said}`
+	})
+
+	// 2026-12-01 : the game gives more the later in its red (128 at its first frame, ~1 900 at its
+	// last ; measured at the edge : 128, at 330 ms : 1 408–1 536) — « turbo auto » taps 330 ms in.
+	await ctx.scenario('TOUCH-E-AUTO-BOOST', async () => {
+		const { f, right, zone } = await eDriving(ctx)
+		await spy(ctx)
+		const [x, y] = [zone.x + zone.w / 2, zone.y + zone.h / 2]
+		await f.down(1, x, y)
+		await f.move(1, x + 70, y)
+		await sleep(150)
+		await f.down(2, right.cx, right.cy)
+		await sleep(80)
+		await f.up(2)
+		await sleep(2000)
+		await f.all()
+		const list = await pulls(ctx)
+		const red = list.findIndex(p => p[2])
+		const l1 = list.findIndex(p => (p[0] & 0x400) && p[1])
+		// the reserves' jump from one pull to the next (read a frame after the boost : 32 spent)
+		let jump = 0
+		for (let i = 1; i < list.length; i++) jump = Math.max(jump, list[i][6] - list[i - 1][6])
+		const made = Math.max(0, ...list.map(p => p[3]))
+		const said = `the red at pull ${red}, L1 at ${l1} (${l1 - red} pulls in), reserves +${jump}, the game counts ${made}`
+		if (red < 0 || l1 < 0) throw new Error(`no red or no boost : ${said}`)
+		if (made !== 1) throw new Error(`the first boost not made : ${said}`)
+		if (jump < 1000) throw new Error(`the auto boost too small : ${said}`)
+		return said
+	})
+
+	// 2026-12-01 : in a slide, a move up or down on the right half is the item, the slide goes on (a
+	// touch outside the red waits : lifted still it is the boost, moved it is the item).
+	await ctx.scenario('TOUCH-E-SLIDE-ITEM', async () => {
+		const { f, right, zone } = await eDriving(ctx)
+		await ctx.js('ctrDev.item(2); return true')
+		await until(ctx, 'the missile in hand', c => c.karts?.[0]?.item === 2, { timeout: 3000, every: 30 })
+		await sleep(300)
+		await spy(ctx)
+		const [x, y] = [zone.x + zone.w / 2, zone.y + zone.h / 2]
+		await f.down(1, x, y)
+		await f.move(1, x + 70, y)
+		await sleep(150)
+		await f.down(2, right.cx, right.cy)
+		await sleep(80)
+		await f.up(2)
+		await until(ctx, 'the slide', c => c.karts?.[0]?.state === 2, { timeout: 3000, every: 30 })
+		await f.down(2, right.cx, right.cy)
+		await f.move(2, right.cx, right.cy + 30)
+		await sleep(100)
+		await f.up(2)
+		const used = await until(ctx, 'the missile used', c => c.karts?.[0]?.item === 15, { timeout: 2000, every: 30 }).catch(() => null)
+		await sleep(250)
+		const k = (await state(ctx)).karts[0]
+		await f.all()
+		const list = await pulls(ctx)
+		const first = list.findIndex(p => (p[0] & 0x2040) === 0x2040)
+		const after = first < 0 ? [] : list.slice(first)
+		const sliding = after.filter(p => p[7] === 2 && (p[0] & 0x800)).length
+		const said = `Circle + Down in ${list.filter(p => (p[0] & 0x2040) === 0x2040).length} pulls, the missile ${used ? 'used' : 'kept'}, the slide (R1 held, the game's state 2) ${sliding} pulls after it, the kart's state 250 ms later ${k.state}`
+		if (!used || first < 0) throw new Error(`a swipe down in a slide : ${said}`)
+		if (!list.slice(0, first).some(p => p[7] === 2)) throw new Error(`not in a slide when swiped : ${said}`)
+		if (sliding < 10) throw new Error(`the slide ended with the item : ${said}`)
+		return said
+	})
+
+	// 2026-12-01 : a thumb steering hard and down braked by mistake (16 to 58 % of the time in the
+	// touch simulation) and the brake let go of the held GO. The brake is now a flick straight down
+	// (20°, 0.9 of the reach, within 150 ms of the thumb landing) and keeps the held GO.
+	await ctx.scenario('TOUCH-E-BRAKE-FLICK', async () => {
+		const one = await eDriving(ctx)
+		await spy(ctx)
+		const z1 = one.zone
+		const [x1, y1] = [z1.x + z1.w / 2, z1.y + z1.h / 3]
+		// a hard turn pulled down 30° from the vertical, at once, held 2 s
+		await one.f.down(1, x1, y1)
+		await one.f.move(1, x1 + 60 * Math.sin(Math.PI / 6), y1 + 60 * Math.cos(Math.PI / 6))
+		await sleep(2000)
+		await one.f.all()
+		const turned = await pulls(ctx)
+		const wrong = turned.filter(p => p[0] & 0x8000).length
+		if (wrong) throw new Error(`a hard turn 30° down braked in ${wrong} of ${turned.length} pulls`)
+		// the race again (the turn met a wall) : a flick straight down
+		const { f, zone } = await eDriving(ctx)
+		await spy(ctx)
+		const fast = (await kart(ctx)).speed
+		const [x, y] = [zone.x + zone.w / 2, zone.y + zone.h / 3]
+		await f.down(1, x, y)
+		await f.move(1, x, y + 60)
+		await sleep(1000)
+		const slowed = await kart(ctx)
+		const braking = await pulls(ctx)
+		await f.up(1)
+		// let go : no finger at all, the held GO drives again
+		let top = slowed.speed
+		for (const end = Date.now() + 3000; Date.now() < end; await sleep(100)) top = Math.max(top, (await kart(ctx)).speed)
+		const t = await touchState(ctx)
+		const squares = braking.filter(p => p[0] & 0x8000).length
+		const said = `a hard turn 30° down 2 s : Square in 0 of ${turned.length} pulls · a flick down : Square in ${squares} of ${braking.length} pulls, speed ${fast} → ${slowed.speed} in 1 s · let go : the hold ${t.hold}, speed back to ${top} in 3 s`
+		if (squares < 5) throw new Error(`the flick did not brake : ${said}`)
+		if (!(Math.abs(slowed.speed) < fast / 2)) throw new Error(`the flick did not slow : ${said}`)
+		if (t.hold !== 'held' || top < slowed.speed + 3000) throw new Error(`the held GO did not drive again : ${said}`)
+		return said
+	})
+
+	// 2026-12-01, the user : « press when the last light comes on » — the game boosts a press 167 to
+	// 433 ms before GO and chokes one held longer : E sends a press made in the last light 300 ms
+	// before GO (the game's countdown passed to the page) ; the minimal pad is the pad, 1:1.
+	await ctx.scenario('TOUCH-START-LIGHT', async () => {
+		const start = async (s, kind, control) => {
+			await onPhone(ctx, TT, s, { kind })
+			const f = fingers(ctx)
+			await spy(ctx)
+			let st = await until(ctx, 'the countdown', c => c.screen === 'countdown' && c.lights > 0, { timeout: 30_000, every: 50 })
+			// the third light : the countdown at 960 (DotLights.c DOT_LIGHT_TIMER_RED3)
+			while (st.lights > 960) { await sleep(10); st = await state(ctx) }
+			const at = st.lights
+			if (control === 'right') { const r = await f.rect('right'); await f.down(2, r.cx, r.cy) } else await f.on(2, control)
+			await sleep(80)
+			await f.up(2)
+			await until(ctx, 'GO', c => c.lights <= 0 && c.screen === 'race', { timeout: 10_000, every: 30 })
+			await sleep(150)
+			const k = await kart(ctx)
+			await f.all()
+			// Cross as the game pulled it during the countdown : the countdown left then
+			const cross = (await pulls(ctx)).filter(p => (p[0] & 0x4000) && p[8] > 0).map(p => p[8])
+			return { at, reserves: k?.reserves ?? 0, sent: cross.length ? `${Math.max(...cross)}→${Math.min(...cross)}` : 'never' }
+		}
+		const e = []
+		for (let i = 0; i < 3; i++) e.push(await start({ touchLayout: 'e' }, 'e', 'right'))
+		const minimal = await start({ touchMode: 'minimal' }, 'minimal', 'cross')
+		const line = r => `tapped at ${r.at}, Cross pulled at ${r.sent}, reserves ${r.reserves}`
+		const said = `E : ${e.map(line).join(' · ')} — minimal : ${line(minimal)}`
+		if (e.some(r => !(r.reserves > 0))) throw new Error(`E tapped at the third light, no start boost : ${said}`)
+		if (minimal.reserves > 0) throw new Error(`the minimal pad boosted a tap 960 ms early : ${said}`)
+		return said
 	})
 
 	// 42b : « my pad » — the editor over the paused race, a control moved, resized, added, removed,
