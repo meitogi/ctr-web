@@ -32,6 +32,9 @@ box, Share by one button and the local pads. What the project is and how to run 
 - The tag sits on the delivered commit itself : a lightweight local tag, so the version reads
   clean (no `-N-g<sha>` suffix). Rebuild the debug game afterwards (`web/dev.sh build debug`) so
   the running page shows it.
+- Several sessions tag `web/main` the same day (worktrees share tags) : right before tagging, read
+  `git tag -l 'v1.0.0-b.*' | sort -V | tail -1` and `git log --oneline -1 web/main` ; if `web/main`
+  moved, merge it, re-test, tag the next free number. Never touch the main clone's uncommitted work.
 
 ## Git
 
